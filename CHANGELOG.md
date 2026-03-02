@@ -1,3 +1,10 @@
+## [1.0.2](https://github.com/maximiseai/enrich-ts-sdk/compare/v1.0.1...v1.0.2) (2026-03-02)
+
+
+### Bug Fixes
+
+* update filter options type and batchId field references ([4068044](https://github.com/maximiseai/enrich-ts-sdk/commit/4068044fe8b2ff301d28191a5c30b0d19266c14e))
+
 ## [1.0.1](https://github.com/maximiseai/enrich-ts-sdk/compare/v1.0.0...v1.0.1) (2026-02-28)
 
 
