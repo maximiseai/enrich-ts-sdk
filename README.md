@@ -57,12 +57,12 @@ Every API call costs credits. You're **not charged** when a lookup fails (e.g. e
 | Email Finder | `batchFindEmails` | 10 credits/lead |
 | Email Finder | `getEmailFinderBatchStatus` | Free |
 | Email Finder | `getEmailFinderBatchResults` | Free |
-| Email Validation | `validateEmail` | 5 credits |
-| Email Validation | `batchValidateEmails` | 5 credits/email |
+| Email Validation | `validateEmail` | 1 credit |
+| Email Validation | `batchValidateEmails` | 1 credit/email |
 | Email Validation | `getEmailValidationBatchStatus` | Free |
 | Email Validation | `getEmailValidationBatchResults` | Free |
-| Phone Finder | `phoneLookup` | 50 credits |
-| Phone Finder | `createPhoneBulkJob` | 50 credits/lead |
+| Phone Finder | `phoneLookup` | 500 credits |
+| Phone Finder | `createPhoneBulkJob` | 10 credits/lead |
 | Phone Finder | `getPhoneBulkJobStatus` | Free |
 | Phone Finder | `getPhoneBulkJobResults` | Free |
 | Reverse Email Lookup | `reverseLookup` | 10 credits |
@@ -83,7 +83,7 @@ Every API call costs credits. You're **not charged** when a lookup fails (e.g. e
 | People Search | `employeeFinder` | Credits per result |
 | People Search | `waterfallIcpSearch` | Credits per result |
 | Company Followers | `startCompanyFollowerScrape` | Credits per follower |
-| Company Followers | `startCountEstimate` | Free |
+| Company Followers | `startCountEstimate` | 100 credits |
 | Company Followers | `checkCompanyFollowerLimit` | Free |
 | Company Followers | All status/results/export | Free |
 | Teams | All methods | Free |
@@ -116,12 +116,12 @@ const batch = await client.emailFinder.batchFindEmails({
 
 // Check batch status
 const status = await client.emailFinder.getEmailFinderBatchStatus({
-  batchId: batch.data.id,
+  batchId: batch.data.batchId,
 });
 
 // Get batch results (paginated)
 const results = await client.emailFinder.getEmailFinderBatchResults({
-  batchId: batch.data.id,
+  batchId: batch.data.batchId,
   page: 1,
   limit: 50,
 });
@@ -145,12 +145,12 @@ const batch = await client.emailValidation.batchValidateEmails({
 
 // Check batch status
 const status = await client.emailValidation.getEmailValidationBatchStatus({
-  batchId: batch.data.id,
+  batchId: batch.data.batchId,
 });
 
 // Get batch results
 const results = await client.emailValidation.getEmailValidationBatchResults({
-  batchId: batch.data.id,
+  batchId: batch.data.batchId,
 });
 ```
 
@@ -171,11 +171,11 @@ const batch = await client.phoneFinder.createPhoneBulkJob({
 
 // Check status & get results
 const status = await client.phoneFinder.getPhoneBulkJobStatus({
-  jobId: batch.data.id,
+  jobId: batch.data.batchId,
 });
 
 const results = await client.phoneFinder.getPhoneBulkJobResults({
-  jobId: batch.data.id,
+  jobId: batch.data.batchId,
 });
 ```
 
@@ -196,11 +196,11 @@ const bulk = await client.reverseEmailLookup.bulkReverseLookup({
 
 // Check status & get results
 const status = await client.reverseEmailLookup.getBulkLookupStatus({
-  batchId: bulk.data.id,
+  batchId: bulk.data.batchId,
 });
 
 const results = await client.reverseEmailLookup.getBulkLookupResults({
-  batchId: bulk.data.id,
+  batchId: bulk.data.batchId,
 });
 ```
 
@@ -292,12 +292,12 @@ const job = await client.companyFollowers.startCompanyFollowerScrape({
 
 // Check progress
 const progress = await client.companyFollowers.getCompanyFollowerProgress({
-  batchId: job.data.id,
+  batchId: job.data.batchId,
 });
 
 // Get results
 const followers = await client.companyFollowers.getCompanyFollowerResults({
-  batchId: job.data.id,
+  batchId: job.data.batchId,
   page: 1,
   limit: 50,
 });
@@ -309,7 +309,7 @@ const estimate = await client.companyFollowers.startCountEstimate({
 
 // Check count estimate status
 const estimateStatus = await client.companyFollowers.getCountEstimateStatus({
-  batchId: estimate.data.id,
+  batchId: estimate.data.batchId,
 });
 
 // Check limits
@@ -317,7 +317,7 @@ const limit = await client.companyFollowers.checkCompanyFollowerLimit();
 
 // Export as CSV
 const csv = await client.companyFollowers.exportCompanyFollowerCsv({
-  batchId: job.data.id,
+  batchId: job.data.batchId,
 });
 ```
 
