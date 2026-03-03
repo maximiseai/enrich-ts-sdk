@@ -1,3 +1,10 @@
+# [1.1.0](https://github.com/maximiseai/enrich-ts-sdk/compare/v1.0.2...v1.1.0) (2026-03-03)
+
+
+### Features
+
+* add reveal jobs endpoints and types ([ae4a30c](https://github.com/maximiseai/enrich-ts-sdk/commit/ae4a30c7f7754574a34f83e3e5cb7bf8a0e49a3a))
+
 ## [1.0.2](https://github.com/maximiseai/enrich-ts-sdk/compare/v1.0.1...v1.0.2) (2026-03-02)
 
 
