@@ -1,3 +1,10 @@
+# [1.2.0](https://github.com/maximiseai/enrich-ts-sdk/compare/v1.1.0...v1.2.0) (2026-03-03)
+
+
+### Features
+
+* add async export job endpoints and types for lead finder ([b3127ec](https://github.com/maximiseai/enrich-ts-sdk/commit/b3127ec9351b59bcfbae2e0c24673b0aae657a2f))
+
 # [1.1.0](https://github.com/maximiseai/enrich-ts-sdk/compare/v1.0.2...v1.1.0) (2026-03-03)
 
 
