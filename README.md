@@ -73,6 +73,8 @@ Every API call costs credits. You're **not charged** when a lookup fails (e.g. e
 | Lead Finder | `countLeads` | Free |
 | Lead Finder | `revealLeads` | Credits per lead |
 | Lead Finder | `enrichLeads` | Credits per lead |
+| Lead Finder | `getRevealJob` | Free |
+| Lead Finder | `listRevealJobs` | Free |
 | Lead Finder | `unlockNames` | Credits per lead |
 | Lead Finder | `exportLeads` | Credits per lead |
 | Lead Finder | `getFilterOptions` | Free |
@@ -221,16 +223,38 @@ const count = await client.leadFinder.countLeads({
   filters: { jobTitle: "CTO", companySize: "51-200" },
 });
 
-// Reveal lead contact details
-const revealed = await client.leadFinder.revealLeads({
+// Submit a reveal job (async — returns a job ticket immediately)
+const revealJob = await client.leadFinder.revealLeads({
   leads: [{ id: "lead_123" }, { id: "lead_456" }],
 });
+const jobId = revealJob.data.jobId;
 
-// Enrich leads
-const enriched = await client.leadFinder.enrichLeads({
+// Submit an enrich job (async — returns a job ticket immediately)
+const enrichJob = await client.leadFinder.enrichLeads({
   leads: [{ id: "lead_123" }],
   fields: ["email"],
 });
+
+// Poll a reveal/enrich job
+const poll = await client.leadFinder.getRevealJob(jobId);
+// poll.data.status: "pending" | "processing" | "completed" | "failed"
+// poll.data.results available when status === "completed"
+
+// Polling pattern
+while (true) {
+  const poll = await client.leadFinder.getRevealJob(jobId);
+  if (poll.data.status === "completed") {
+    console.log(poll.data.results?.revealed);
+    break;
+  }
+  if (poll.data.status === "failed") {
+    throw new Error(poll.data.error ?? "reveal job failed");
+  }
+  await new Promise((r) => setTimeout(r, 2000));
+}
+
+// List recent reveal/enrich jobs
+const jobs = await client.leadFinder.listRevealJobs({ status: "completed" });
 
 // Save a search
 const saved = await client.leadFinder.createSavedSearch({
