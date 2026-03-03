@@ -232,18 +232,16 @@ export class LeadFinderClient {
     }
 
     /**
-     * Export search results as a CSV file.
+     * Submit an async CSV export job. Returns a `jobId` immediately — poll
+     * `getExportJob(jobId)` for status. Once `completed`, download the file via
+     * `downloadExportJob(jobId)`.
      *
-     * **Pricing:**
+     * **Pricing (per lead):**
      * - Preview fields only: Free
-     * - `includeEmail`: 50 credits per lead
-     * - `includePhone`: 525 credits per lead
-     * - `includeNames`: 1 credit per lead (full last names)
-     * - `includeContactInfo`: Shorthand for email + phone (575 credits/lead)
-     *
-     * Previously revealed contacts are returned from cache at no additional cost. Credits are refunded for leads where contact info is unavailable.
-     *
-     * **Response:** Returns a CSV file (Content-Type: text/csv) with `X-Credits-Used` and `X-Credits-Refunded` headers.
+     * - `includeEmail`: 50 credits
+     * - `includePhone`: 525 credits
+     * - `includeNames`: 1 credit (full last names)
+     * - `includeContactInfo`: 575 credits (email + phone shorthand)
      *
      * **Requires approved Lead Finder access.** Returns 403 if your team has not been approved.
      *
@@ -258,21 +256,25 @@ export class LeadFinderClient {
      * @throws {@link EnrichApi.InternalServerError}
      *
      * @example
-     *     await client.leadFinder.exportLeads({
-     *         filters: {}
-     *     })
+     *     const { jobId } = (await client.leadFinder.exportLeads({
+     *         filters: { jobLevel: ["C-Suite"], domain: ["stripe.com"] },
+     *         maxResults: 500,
+     *         includeEmail: true,
+     *     })).data;
+     *     // Poll until completed:
+     *     const status = await client.leadFinder.getExportJob(jobId);
      */
     public exportLeads(
         request: EnrichApi.LeadExportRequest,
         requestOptions?: LeadFinderClient.RequestOptions,
-    ): core.HttpResponsePromise<string> {
+    ): core.HttpResponsePromise<EnrichApi.AsyncExportResponse> {
         return core.HttpResponsePromise.fromPromise(this.__exportLeads(request, requestOptions));
     }
 
     private async __exportLeads(
         request: EnrichApi.LeadExportRequest,
         requestOptions?: LeadFinderClient.RequestOptions,
-    ): Promise<core.WithRawResponse<string>> {
+    ): Promise<core.WithRawResponse<EnrichApi.AsyncExportResponse>> {
         const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
         const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
             _authRequest.headers,
@@ -291,7 +293,6 @@ export class LeadFinderClient {
             queryParameters: requestOptions?.queryParams,
             requestType: "json",
             body: request,
-            responseType: "text",
             timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
             maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
             abortSignal: requestOptions?.abortSignal,
@@ -299,7 +300,7 @@ export class LeadFinderClient {
             logging: this._options.logging,
         });
         if (_response.ok) {
-            return { data: _response.body as string, rawResponse: _response.rawResponse };
+            return { data: _response.body as EnrichApi.AsyncExportResponse, rawResponse: _response.rawResponse };
         }
 
         if (_response.error.reason === "status-code") {
@@ -344,6 +345,300 @@ export class LeadFinderClient {
         }
 
         return handleNonStatusCodeError(_response.error, _response.rawResponse, "POST", "/lead-finder/export");
+    }
+
+    /**
+     * List recent CSV export jobs for your team (last 30 days). Paginated, optionally filtered by status.
+     *
+     * **Requires approved Lead Finder access.**
+     *
+     * @param {EnrichApi.ListExportJobsRequest} request - Optional filters.
+     * @param {LeadFinderClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link EnrichApi.UnauthorizedError}
+     * @throws {@link EnrichApi.ForbiddenError}
+     * @throws {@link EnrichApi.TooManyRequestsError}
+     * @throws {@link EnrichApi.InternalServerError}
+     *
+     * @example
+     *     await client.leadFinder.listExportJobs({ status: "completed", page: 1, limit: 20 })
+     */
+    public listExportJobs(
+        request?: EnrichApi.ListExportJobsRequest,
+        requestOptions?: LeadFinderClient.RequestOptions,
+    ): core.HttpResponsePromise<EnrichApi.LeadExportJobListResponse> {
+        return core.HttpResponsePromise.fromPromise(this.__listExportJobs(request, requestOptions));
+    }
+
+    private async __listExportJobs(
+        request?: EnrichApi.ListExportJobsRequest,
+        requestOptions?: LeadFinderClient.RequestOptions,
+    ): Promise<core.WithRawResponse<EnrichApi.LeadExportJobListResponse>> {
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _queryParams: Record<string, string | string[]> = {};
+        if (request?.page != null) {
+            _queryParams["page"] = request.page.toString();
+        }
+        if (request?.limit != null) {
+            _queryParams["limit"] = request.limit.toString();
+        }
+        if (request?.status != null) {
+            _queryParams["status"] = request.status;
+        }
+        const _response = await core.fetcher({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)),
+                "lead-finder/export-jobs",
+            ),
+            method: "GET",
+            headers: _headers,
+            queryParameters: { ..._queryParams, ...requestOptions?.queryParams },
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as EnrichApi.LeadExportJobListResponse, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new EnrichApi.UnauthorizedError(
+                        _response.error.body as EnrichApi.ErrorEnvelope,
+                        _response.rawResponse,
+                    );
+                case 403:
+                    throw new EnrichApi.ForbiddenError(
+                        _response.error.body as EnrichApi.AccessDeniedResponse,
+                        _response.rawResponse,
+                    );
+                case 429:
+                    throw new EnrichApi.TooManyRequestsError(
+                        _response.error.body as EnrichApi.ErrorEnvelope,
+                        _response.rawResponse,
+                    );
+                case 500:
+                    throw new EnrichApi.InternalServerError(
+                        _response.error.body as EnrichApi.ErrorEnvelope,
+                        _response.rawResponse,
+                    );
+                default:
+                    throw new errors.EnrichApiError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(_response.error, _response.rawResponse, "GET", "/lead-finder/export-jobs");
+    }
+
+    /**
+     * Poll the status of a CSV export job. The response shape varies by status:
+     * - `pending` — Job is queued, not yet started.
+     * - `processing` — Job is actively running.
+     * - `completed` — Job finished. Download via `downloadExportJob(jobId)`.
+     * - `failed` — Job encountered an error.
+     *
+     * **Requires approved Lead Finder access.**
+     *
+     * @param {string} jobId - The export job ID returned by `exportLeads()` (format: `ej_` + 16 hex chars).
+     * @param {LeadFinderClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link EnrichApi.UnauthorizedError}
+     * @throws {@link EnrichApi.ForbiddenError}
+     * @throws {@link EnrichApi.NotFoundError}
+     * @throws {@link EnrichApi.TooManyRequestsError}
+     * @throws {@link EnrichApi.InternalServerError}
+     *
+     * @example
+     *     await client.leadFinder.getExportJob("ej_a1b2c3d4e5f6a7b8")
+     */
+    public getExportJob(
+        jobId: string,
+        requestOptions?: LeadFinderClient.RequestOptions,
+    ): core.HttpResponsePromise<EnrichApi.LeadExportJobStatusResponse> {
+        return core.HttpResponsePromise.fromPromise(this.__getExportJob(jobId, requestOptions));
+    }
+
+    private async __getExportJob(
+        jobId: string,
+        requestOptions?: LeadFinderClient.RequestOptions,
+    ): Promise<core.WithRawResponse<EnrichApi.LeadExportJobStatusResponse>> {
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await core.fetcher({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)),
+                `lead-finder/export-jobs/${core.url.encodePathParam(jobId)}`,
+            ),
+            method: "GET",
+            headers: _headers,
+            queryParameters: requestOptions?.queryParams,
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as EnrichApi.LeadExportJobStatusResponse, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new EnrichApi.UnauthorizedError(
+                        _response.error.body as EnrichApi.ErrorEnvelope,
+                        _response.rawResponse,
+                    );
+                case 403:
+                    throw new EnrichApi.ForbiddenError(
+                        _response.error.body as EnrichApi.AccessDeniedResponse,
+                        _response.rawResponse,
+                    );
+                case 404:
+                    throw new EnrichApi.NotFoundError(
+                        _response.error.body as EnrichApi.ErrorEnvelope,
+                        _response.rawResponse,
+                    );
+                case 429:
+                    throw new EnrichApi.TooManyRequestsError(
+                        _response.error.body as EnrichApi.ErrorEnvelope,
+                        _response.rawResponse,
+                    );
+                case 500:
+                    throw new EnrichApi.InternalServerError(
+                        _response.error.body as EnrichApi.ErrorEnvelope,
+                        _response.rawResponse,
+                    );
+                default:
+                    throw new errors.EnrichApiError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(_response.error, _response.rawResponse, "GET", "/lead-finder/export-jobs/:jobId");
+    }
+
+    /**
+     * Stream the completed CSV file for an export job.
+     * Returns **409 Conflict** if the job has not yet reached `completed` status.
+     * Poll `getExportJob(jobId)` first to confirm the job is complete.
+     *
+     * **Requires approved Lead Finder access.**
+     *
+     * @param {string} jobId - The export job ID (format: `ej_` + 16 hex chars).
+     * @param {LeadFinderClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link EnrichApi.UnauthorizedError}
+     * @throws {@link EnrichApi.ForbiddenError}
+     * @throws {@link EnrichApi.NotFoundError}
+     * @throws {@link EnrichApi.TooManyRequestsError}
+     * @throws {@link EnrichApi.InternalServerError}
+     *
+     * @example
+     *     const csv = await client.leadFinder.downloadExportJob("ej_a1b2c3d4e5f6a7b8");
+     *     fs.writeFileSync("leads.csv", csv);
+     */
+    public downloadExportJob(
+        jobId: string,
+        requestOptions?: LeadFinderClient.RequestOptions,
+    ): core.HttpResponsePromise<string> {
+        return core.HttpResponsePromise.fromPromise(this.__downloadExportJob(jobId, requestOptions));
+    }
+
+    private async __downloadExportJob(
+        jobId: string,
+        requestOptions?: LeadFinderClient.RequestOptions,
+    ): Promise<core.WithRawResponse<string>> {
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await core.fetcher({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)),
+                `lead-finder/export-jobs/${core.url.encodePathParam(jobId)}/download`,
+            ),
+            method: "GET",
+            headers: _headers,
+            queryParameters: requestOptions?.queryParams,
+            responseType: "text",
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as string, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new EnrichApi.UnauthorizedError(
+                        _response.error.body as EnrichApi.ErrorEnvelope,
+                        _response.rawResponse,
+                    );
+                case 403:
+                    throw new EnrichApi.ForbiddenError(
+                        _response.error.body as EnrichApi.AccessDeniedResponse,
+                        _response.rawResponse,
+                    );
+                case 404:
+                    throw new EnrichApi.NotFoundError(
+                        _response.error.body as EnrichApi.ErrorEnvelope,
+                        _response.rawResponse,
+                    );
+                case 409:
+                    throw new errors.EnrichApiError({
+                        statusCode: 409,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+                case 429:
+                    throw new EnrichApi.TooManyRequestsError(
+                        _response.error.body as EnrichApi.ErrorEnvelope,
+                        _response.rawResponse,
+                    );
+                case 500:
+                    throw new EnrichApi.InternalServerError(
+                        _response.error.body as EnrichApi.ErrorEnvelope,
+                        _response.rawResponse,
+                    );
+                default:
+                    throw new errors.EnrichApiError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(_response.error, _response.rawResponse, "GET", "/lead-finder/export-jobs/:jobId/download");
     }
 
     /**

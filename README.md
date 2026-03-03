@@ -77,6 +77,9 @@ Every API call costs credits. You're **not charged** when a lookup fails (e.g. e
 | Lead Finder | `listRevealJobs` | Free |
 | Lead Finder | `unlockNames` | Credits per lead |
 | Lead Finder | `exportLeads` | Credits per lead |
+| Lead Finder | `listExportJobs` | Free |
+| Lead Finder | `getExportJob` | Free |
+| Lead Finder | `downloadExportJob` | Free |
 | Lead Finder | `getFilterOptions` | Free |
 | Lead Finder | `suggestCompanyNames` | Free |
 | Lead Finder | `listSavedSearches` | Free |
@@ -278,10 +281,21 @@ const unlocked = await client.leadFinder.unlockNames({
   leads: [{ id: "lead_123" }],
 });
 
-// Export leads
-const exported = await client.leadFinder.exportLeads({
+// Export leads (async — returns a job ticket)
+const exportJob = await client.leadFinder.exportLeads({
   filters: { jobTitle: "CTO" },
+  maxResults: 100,
 });
+const exportJobId = exportJob.data.jobId;
+
+// List export jobs
+const exportJobs = await client.leadFinder.listExportJobs();
+
+// Poll export job status
+const exportStatus = await client.leadFinder.getExportJob(exportJobId);
+
+// Download completed export as CSV
+const csv = await client.leadFinder.downloadExportJob(exportJobId);
 
 // Get filter options
 const options = await client.leadFinder.getFilterOptions();
