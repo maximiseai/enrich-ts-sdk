@@ -347,13 +347,17 @@ export class LeadFinderClient {
     }
 
     /**
-     * Reveal contact info for up to 25 leads. Choose which fields to reveal via the optional `fields` parameter:
+     * Submit a reveal job for up to 25 leads. This endpoint is now **async** — it returns a job ticket immediately.
+     * Poll with `getRevealJob()` to get results when the job completes.
+     *
+     * Choose which fields to reveal via the optional `fields` parameter:
      *
      * - `["email"]` — 50 credits per lead
      * - `["phone"]` — 525 credits per lead
      * - `["email", "phone"]` — 575 credits per lead (default if omitted)
      *
-     * Previously revealed contacts are returned from cache at no cost. Returns 402 if insufficient credits.
+     * Previously revealed contacts are returned from cache at no cost.
+     * Credits are charged asynchronously — insufficient credits will surface as a failed job.
      *
      * **Requires approved Lead Finder access.** Returns 403 if your team has not been approved.
      *
@@ -362,7 +366,6 @@ export class LeadFinderClient {
      *
      * @throws {@link EnrichApi.BadRequestError}
      * @throws {@link EnrichApi.UnauthorizedError}
-     * @throws {@link EnrichApi.PaymentRequiredError}
      * @throws {@link EnrichApi.ForbiddenError}
      * @throws {@link EnrichApi.TooManyRequestsError}
      * @throws {@link EnrichApi.InternalServerError}
@@ -378,14 +381,14 @@ export class LeadFinderClient {
     public revealLeads(
         request: EnrichApi.LeadRevealRequest,
         requestOptions?: LeadFinderClient.RequestOptions,
-    ): core.HttpResponsePromise<EnrichApi.LeadRevealResponse> {
+    ): core.HttpResponsePromise<EnrichApi.RevealJobSubmitResponse> {
         return core.HttpResponsePromise.fromPromise(this.__revealLeads(request, requestOptions));
     }
 
     private async __revealLeads(
         request: EnrichApi.LeadRevealRequest,
         requestOptions?: LeadFinderClient.RequestOptions,
-    ): Promise<core.WithRawResponse<EnrichApi.LeadRevealResponse>> {
+    ): Promise<core.WithRawResponse<EnrichApi.RevealJobSubmitResponse>> {
         const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
         const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
             _authRequest.headers,
@@ -411,7 +414,7 @@ export class LeadFinderClient {
             logging: this._options.logging,
         });
         if (_response.ok) {
-            return { data: _response.body as EnrichApi.LeadRevealResponse, rawResponse: _response.rawResponse };
+            return { data: _response.body as EnrichApi.RevealJobSubmitResponse, rawResponse: _response.rawResponse };
         }
 
         if (_response.error.reason === "status-code") {
@@ -423,11 +426,6 @@ export class LeadFinderClient {
                     );
                 case 401:
                     throw new EnrichApi.UnauthorizedError(
-                        _response.error.body as EnrichApi.ErrorEnvelope,
-                        _response.rawResponse,
-                    );
-                case 402:
-                    throw new EnrichApi.PaymentRequiredError(
                         _response.error.body as EnrichApi.ErrorEnvelope,
                         _response.rawResponse,
                     );
@@ -459,13 +457,15 @@ export class LeadFinderClient {
     }
 
     /**
-     * Reveal specific contact fields (email and/or phone) for up to 25 leads.
+     * Submit an enrich job for up to 25 leads. This endpoint is now **async** — it returns a job ticket immediately.
+     * Poll with `getRevealJob()` to get results when the job completes.
      *
      * **Pricing:**
      * - Email: 50 credits per lead
      * - Phone: 525 credits per lead
      *
      * Previously revealed fields are returned from cache at no cost.
+     * Credits are charged asynchronously — insufficient credits will surface as a failed job.
      *
      * **Requires approved Lead Finder access.** Returns 403 if your team has not been approved.
      *
@@ -474,7 +474,6 @@ export class LeadFinderClient {
      *
      * @throws {@link EnrichApi.BadRequestError}
      * @throws {@link EnrichApi.UnauthorizedError}
-     * @throws {@link EnrichApi.PaymentRequiredError}
      * @throws {@link EnrichApi.ForbiddenError}
      * @throws {@link EnrichApi.TooManyRequestsError}
      * @throws {@link EnrichApi.InternalServerError}
@@ -490,14 +489,14 @@ export class LeadFinderClient {
     public enrichLeads(
         request: EnrichApi.LeadEnrichRequest,
         requestOptions?: LeadFinderClient.RequestOptions,
-    ): core.HttpResponsePromise<EnrichApi.LeadEnrichResponse> {
+    ): core.HttpResponsePromise<EnrichApi.RevealJobSubmitResponse> {
         return core.HttpResponsePromise.fromPromise(this.__enrichLeads(request, requestOptions));
     }
 
     private async __enrichLeads(
         request: EnrichApi.LeadEnrichRequest,
         requestOptions?: LeadFinderClient.RequestOptions,
-    ): Promise<core.WithRawResponse<EnrichApi.LeadEnrichResponse>> {
+    ): Promise<core.WithRawResponse<EnrichApi.RevealJobSubmitResponse>> {
         const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
         const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
             _authRequest.headers,
@@ -523,7 +522,7 @@ export class LeadFinderClient {
             logging: this._options.logging,
         });
         if (_response.ok) {
-            return { data: _response.body as EnrichApi.LeadEnrichResponse, rawResponse: _response.rawResponse };
+            return { data: _response.body as EnrichApi.RevealJobSubmitResponse, rawResponse: _response.rawResponse };
         }
 
         if (_response.error.reason === "status-code") {
@@ -535,11 +534,6 @@ export class LeadFinderClient {
                     );
                 case 401:
                     throw new EnrichApi.UnauthorizedError(
-                        _response.error.body as EnrichApi.ErrorEnvelope,
-                        _response.rawResponse,
-                    );
-                case 402:
-                    throw new EnrichApi.PaymentRequiredError(
                         _response.error.body as EnrichApi.ErrorEnvelope,
                         _response.rawResponse,
                     );
@@ -1146,5 +1140,201 @@ export class LeadFinderClient {
         }
 
         return handleNonStatusCodeError(_response.error, _response.rawResponse, "GET", "/lead-finder/suggest");
+    }
+
+    /**
+     * Poll a single reveal/enrich job until complete. Returns the job status, progress, and results (when completed).
+     *
+     * @param {string} jobId - The job ID returned by revealLeads or enrichLeads (e.g. "rj_a1b2c3d4e5f6g7h8")
+     * @param {LeadFinderClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link EnrichApi.BadRequestError}
+     * @throws {@link EnrichApi.UnauthorizedError}
+     * @throws {@link EnrichApi.ForbiddenError}
+     * @throws {@link EnrichApi.NotFoundError}
+     * @throws {@link EnrichApi.TooManyRequestsError}
+     * @throws {@link EnrichApi.InternalServerError}
+     *
+     * @example
+     *     await client.leadFinder.getRevealJob("rj_a1b2c3d4e5f6g7h8")
+     */
+    public getRevealJob(
+        jobId: string,
+        requestOptions?: LeadFinderClient.RequestOptions,
+    ): core.HttpResponsePromise<EnrichApi.RevealJobPollResponse> {
+        return core.HttpResponsePromise.fromPromise(this.__getRevealJob(jobId, requestOptions));
+    }
+
+    private async __getRevealJob(
+        jobId: string,
+        requestOptions?: LeadFinderClient.RequestOptions,
+    ): Promise<core.WithRawResponse<EnrichApi.RevealJobPollResponse>> {
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await core.fetcher({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)),
+                `lead-finder/reveal-jobs/${core.url.encodePathParam(jobId)}`,
+            ),
+            method: "GET",
+            headers: _headers,
+            queryParameters: requestOptions?.queryParams,
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as EnrichApi.RevealJobPollResponse, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 400:
+                    throw new EnrichApi.BadRequestError(
+                        _response.error.body as EnrichApi.ErrorEnvelope,
+                        _response.rawResponse,
+                    );
+                case 401:
+                    throw new EnrichApi.UnauthorizedError(
+                        _response.error.body as EnrichApi.ErrorEnvelope,
+                        _response.rawResponse,
+                    );
+                case 403:
+                    throw new EnrichApi.ForbiddenError(
+                        _response.error.body as EnrichApi.AccessDeniedResponse,
+                        _response.rawResponse,
+                    );
+                case 404:
+                    throw new EnrichApi.NotFoundError(
+                        _response.error.body as EnrichApi.ErrorEnvelope,
+                        _response.rawResponse,
+                    );
+                case 429:
+                    throw new EnrichApi.TooManyRequestsError(
+                        _response.error.body as EnrichApi.ErrorEnvelope,
+                        _response.rawResponse,
+                    );
+                case 500:
+                    throw new EnrichApi.InternalServerError(
+                        _response.error.body as EnrichApi.ErrorEnvelope,
+                        _response.rawResponse,
+                    );
+                default:
+                    throw new errors.EnrichApiError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(_response.error, _response.rawResponse, "GET", "/lead-finder/reveal-jobs/:jobId");
+    }
+
+    /**
+     * List recent reveal/enrich jobs for the team (last 30 days). Supports pagination and status filtering.
+     *
+     * @param {EnrichApi.ListRevealJobsRequest} request - Optional filters for pagination and status.
+     * @param {LeadFinderClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link EnrichApi.BadRequestError}
+     * @throws {@link EnrichApi.UnauthorizedError}
+     * @throws {@link EnrichApi.ForbiddenError}
+     * @throws {@link EnrichApi.TooManyRequestsError}
+     * @throws {@link EnrichApi.InternalServerError}
+     *
+     * @example
+     *     await client.leadFinder.listRevealJobs({ status: "completed", page: 1, limit: 20 })
+     */
+    public listRevealJobs(
+        request?: EnrichApi.ListRevealJobsRequest,
+        requestOptions?: LeadFinderClient.RequestOptions,
+    ): core.HttpResponsePromise<EnrichApi.RevealJobListResponse> {
+        return core.HttpResponsePromise.fromPromise(this.__listRevealJobs(request, requestOptions));
+    }
+
+    private async __listRevealJobs(
+        request?: EnrichApi.ListRevealJobsRequest,
+        requestOptions?: LeadFinderClient.RequestOptions,
+    ): Promise<core.WithRawResponse<EnrichApi.RevealJobListResponse>> {
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _queryParams: Record<string, string | string[]> = {};
+        if (request?.page != null) {
+            _queryParams["page"] = request.page.toString();
+        }
+        if (request?.limit != null) {
+            _queryParams["limit"] = request.limit.toString();
+        }
+        if (request?.status != null) {
+            _queryParams["status"] = request.status;
+        }
+        const _response = await core.fetcher({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)),
+                "lead-finder/reveal-jobs",
+            ),
+            method: "GET",
+            headers: _headers,
+            queryParameters: { ..._queryParams, ...requestOptions?.queryParams },
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as EnrichApi.RevealJobListResponse, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 400:
+                    throw new EnrichApi.BadRequestError(
+                        _response.error.body as EnrichApi.ErrorEnvelope,
+                        _response.rawResponse,
+                    );
+                case 401:
+                    throw new EnrichApi.UnauthorizedError(
+                        _response.error.body as EnrichApi.ErrorEnvelope,
+                        _response.rawResponse,
+                    );
+                case 403:
+                    throw new EnrichApi.ForbiddenError(
+                        _response.error.body as EnrichApi.AccessDeniedResponse,
+                        _response.rawResponse,
+                    );
+                case 429:
+                    throw new EnrichApi.TooManyRequestsError(
+                        _response.error.body as EnrichApi.ErrorEnvelope,
+                        _response.rawResponse,
+                    );
+                case 500:
+                    throw new EnrichApi.InternalServerError(
+                        _response.error.body as EnrichApi.ErrorEnvelope,
+                        _response.rawResponse,
+                    );
+                default:
+                    throw new errors.EnrichApiError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(_response.error, _response.rawResponse, "GET", "/lead-finder/reveal-jobs");
     }
 }

@@ -36,6 +36,7 @@ export * from "./Lead.js";
 export * from "./LeadCountResponse.js";
 export * from "./LeadEnrichResponse.js";
 export * from "./LeadEnrichResult.js";
+
 export * from "./LeadFinderDeletedResponse.js";
 export * from "./LeadFinderFilterOptionsResponse.js";
 export * from "./LeadFinderPagination.js";
@@ -57,6 +58,9 @@ export * from "./PhoneLookupResult.js";
 export * from "./PositionHistoryItem.js";
 export * from "./RateLimited.js";
 export * from "./RevealedContact.js";
+export * from "./RevealJobSubmitResponse.js";
+export * from "./RevealJobPollResponse.js";
+export * from "./RevealJobListResponse.js";
 export * from "./ReverseLookupResponse.js";
 export * from "./ReverseLookupResult.js";
 export * from "./SavedSearchItem.js";
