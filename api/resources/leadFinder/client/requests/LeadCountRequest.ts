@@ -10,4 +10,6 @@ import type * as EnrichApi from "../../../../index.js";
  */
 export interface LeadCountRequest {
     filters: EnrichApi.LeadFinderSearchFilters;
+    /** Exclusion filters — drop matching results from the count. Only personHeadline, companyHeadline, aboutUs, domain, and jobTitle are supported. */
+    excludeFilters?: EnrichApi.LeadFinderExcludeFilters;
 }

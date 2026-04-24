@@ -7,4 +7,6 @@ export interface ListExportJobsRequest {
     limit?: number;
     /** Filter by job status */
     status?: "pending" | "processing" | "completed" | "failed";
+    /** Filter by job name (case-insensitive substring match) */
+    search?: string;
 }

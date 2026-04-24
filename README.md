@@ -15,7 +15,7 @@ import { EnrichApiClient } from "@enrich.so/sdk";
 
 const client = new EnrichApiClient({
   apiKey: "YOUR_API_KEY",
-  environment: "https://api.enrich.so/v3",
+  environment: "https://dev.enrich.so/api/v3",
 });
 
 const result = await client.emailFinder.findEmail({
@@ -34,7 +34,7 @@ All API requests require an API key passed via the `x-api-key` header. The SDK h
 ```typescript
 const client = new EnrichApiClient({
   apiKey: "YOUR_API_KEY",
-  environment: "https://api.enrich.so/v3",
+  environment: "https://dev.enrich.so/api/v3",
 });
 ```
 
@@ -43,7 +43,7 @@ You can also provide the API key lazily via a supplier function:
 ```typescript
 const client = new EnrichApiClient({
   apiKey: () => process.env.ENRICH_API_KEY!,
-  environment: "https://api.enrich.so/v3",
+  environment: "https://dev.enrich.so/api/v3",
 });
 ```
 
@@ -82,6 +82,8 @@ Every API call costs credits. You're **not charged** when a lookup fails (e.g. e
 | Lead Finder | `downloadExportJob` | Free |
 | Lead Finder | `getFilterOptions` | Free |
 | Lead Finder | `suggestCompanyNames` | Free |
+| Lead Finder | `suggestCities` | Free |
+| Lead Finder | `getPricing` | Free |
 | Lead Finder | `listSavedSearches` | Free |
 | Lead Finder | `createSavedSearch` | Free |
 | Lead Finder | `deleteSavedSearch` | Free |
@@ -217,6 +219,9 @@ Search and discover leads based on filters.
 // Search leads
 const leads = await client.leadFinder.searchLeads({
   filters: { jobTitle: "CTO", companySize: "51-200" },
+  // Optional: drop results matching these keyword/domain filters.
+  // Allowed fields: personHeadline, companyHeadline, aboutUs, domain, jobTitle.
+  excludeFilters: { jobTitle: ["Recruiter", "Intern"] },
   page: 1,
   pageSize: 25,
 });
@@ -224,6 +229,7 @@ const leads = await client.leadFinder.searchLeads({
 // Get lead count
 const count = await client.leadFinder.countLeads({
   filters: { jobTitle: "CTO", companySize: "51-200" },
+  excludeFilters: { domain: ["competitor.com"] },
 });
 
 // Submit a reveal job (async — returns a job ticket immediately)
@@ -276,6 +282,15 @@ const suggestions = await client.leadFinder.suggestCompanyNames({
   q: "Goo",
 });
 
+// Suggest cities (person city by default; pass field: "headquartersCity" for company HQs)
+const cities = await client.leadFinder.suggestCities({
+  q: "San",
+  field: "headquartersCity",
+});
+
+// Get org-specific credit pricing for lead finder actions
+const pricing = await client.leadFinder.getPricing();
+
 // Unlock names
 const unlocked = await client.leadFinder.unlockNames({
   leads: [{ id: "lead_123" }],
@@ -284,12 +299,17 @@ const unlocked = await client.leadFinder.unlockNames({
 // Export leads (async — returns a job ticket)
 const exportJob = await client.leadFinder.exportLeads({
   filters: { jobTitle: "CTO" },
+  excludeFilters: { domain: ["competitor.com"] },
+  name: "CTOs — April batch",
   maxResults: 100,
 });
 const exportJobId = exportJob.data.jobId;
 
-// List export jobs
-const exportJobs = await client.leadFinder.listExportJobs();
+// List export jobs (optionally filter by status or search by job name)
+const exportJobs = await client.leadFinder.listExportJobs({
+  status: "completed",
+  search: "April",
+});
 
 // Poll export job status
 const exportStatus = await client.leadFinder.getExportJob(exportJobId);
@@ -407,7 +427,7 @@ const transactions = await client.wallets.getWalletTransactions({
 ```typescript
 const client = new EnrichApiClient({
   apiKey: "YOUR_API_KEY",
-  environment: "https://api.enrich.so/v3",
+  environment: "https://dev.enrich.so/api/v3",
   timeoutInSeconds: 30, // Default: 60
 });
 
@@ -425,7 +445,7 @@ Requests are retried up to 2 times by default on failure:
 ```typescript
 const client = new EnrichApiClient({
   apiKey: "YOUR_API_KEY",
-  environment: "https://api.enrich.so/v3",
+  environment: "https://dev.enrich.so/api/v3",
   maxRetries: 5, // Default: 2
 });
 
@@ -455,7 +475,7 @@ controller.abort();
 ```typescript
 const client = new EnrichApiClient({
   apiKey: "YOUR_API_KEY",
-  environment: "https://api.enrich.so/v3",
+  environment: "https://dev.enrich.so/api/v3",
   logging: {
     level: "debug",
     silent: false,
@@ -470,7 +490,7 @@ import fetch from "node-fetch";
 
 const client = new EnrichApiClient({
   apiKey: "YOUR_API_KEY",
-  environment: "https://api.enrich.so/v3",
+  environment: "https://dev.enrich.so/api/v3",
   fetch: fetch as unknown as typeof globalThis.fetch,
 });
 ```

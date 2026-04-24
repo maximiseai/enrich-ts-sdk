@@ -6,6 +6,7 @@ export { LeadRevealRequest } from "./LeadRevealRequest.js";
 export type { LeadSearchRequest } from "./LeadSearchRequest.js";
 export type { ListExportJobsRequest } from "./ListExportJobsRequest.js";
 export type { SavedSearchCreateRequest } from "./SavedSearchCreateRequest.js";
+export { SuggestCitiesRequest } from "./SuggestCitiesRequest.js";
 export type { SuggestCompanyNamesRequest } from "./SuggestCompanyNamesRequest.js";
 export type { UnlockNamesRequest } from "./UnlockNamesRequest.js";
 export type { ListRevealJobsRequest } from "./ListRevealJobsRequest.js";
