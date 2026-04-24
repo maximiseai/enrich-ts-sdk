@@ -26,8 +26,12 @@ export interface LeadFinderSearchFilters {
     countryRegion?: LeadFinderSearchFilters.CountryRegion | undefined;
     /** LinkedIn profile URL (exact match) */
     linkedinUrl?: string | undefined;
-    /** LinkedIn headline (exact match) */
+    /** @deprecated use `personHeadline` instead. LinkedIn headline (exact match) */
     linkedinHeadline?: string | undefined;
+    /** Person LinkedIn headline (keyword/contains match, multi-select, up to 10 values) */
+    personHeadline?: LeadFinderSearchFilters.PersonHeadline | undefined;
+    /** Company headline (keyword/contains match, multi-select, up to 10 values) */
+    companyHeadline?: LeadFinderSearchFilters.CompanyHeadline | undefined;
     /** LinkedIn industry (exact match) */
     linkedinIndustry?: string | undefined;
     /** Person logo URL (exact match) */
@@ -82,10 +86,10 @@ export interface LeadFinderSearchFilters {
     cellphone?: string | undefined;
     /** Organization name (exact match) */
     orgName?: string | undefined;
-    /** Company domain (multi-select, max 500) */
+    /** Company domain (multi-select, max 5000) */
     domain?: LeadFinderSearchFilters.Domain | undefined;
-    /** Company about us (exact match) */
-    aboutUs?: string | undefined;
+    /** Company overview/about us (keyword/contains match, multi-select, up to 10 values) */
+    aboutUs?: LeadFinderSearchFilters.AboutUs | undefined;
     /** Company entity type (multi-select) */
     companyEntityType?: LeadFinderSearchFilters.CompanyEntityType | undefined;
     /** Company legal type (multi-select) */
@@ -120,10 +124,12 @@ export interface LeadFinderSearchFilters {
     locationState?: string | undefined;
     /** Organization location country (multi-select) */
     locationCountry?: LeadFinderSearchFilters.LocationCountry | undefined;
-    /** Max revenue upper bound */
+    /** @deprecated use `revenueBuckets` instead. Max revenue upper bound */
     revenueMax?: number | undefined;
-    /** Min revenue lower bound */
+    /** @deprecated use `revenueBuckets` instead. Min revenue lower bound */
     revenueMin?: number | undefined;
+    /** Revenue range buckets (multi-select, e.g. ['<$1M', '$1M to <$10M'], max 6 values) */
+    revenueBuckets?: LeadFinderSearchFilters.RevenueBuckets | undefined;
     /** Company specialties (exact match) */
     specialties?: string | undefined;
     /** CRM technology (multi-select) */
@@ -301,6 +307,22 @@ export namespace LeadFinderSearchFilters {
      * Country region/area (multi-select)
      */
     export type CountryRegion = string | string[];
+    /**
+     * Person LinkedIn headline (keyword/contains match, multi-select)
+     */
+    export type PersonHeadline = string | string[];
+    /**
+     * Company headline (keyword/contains match, multi-select)
+     */
+    export type CompanyHeadline = string | string[];
+    /**
+     * Company overview/about us (keyword/contains match, multi-select)
+     */
+    export type AboutUs = string | string[];
+    /**
+     * Revenue range buckets (multi-select, e.g. ['<$1M', '$1M to <$10M'])
+     */
+    export type RevenueBuckets = string | string[];
     /**
      * Job title (multi-select, exact match)
      */

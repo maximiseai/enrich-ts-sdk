@@ -11,6 +11,8 @@ import type * as EnrichApi from "../../../../index.js";
 export interface LeadSearchRequest {
     /** Search filters */
     filters: EnrichApi.LeadFinderSearchFilters;
+    /** Exclusion filters — drop matching results from the response. Only personHeadline, companyHeadline, aboutUs, domain, and jobTitle are supported. */
+    excludeFilters?: EnrichApi.LeadFinderExcludeFilters;
     /** Page number (1–40). Pages 1–3 are free. */
     page?: number;
     /** Results per page (10–100) */

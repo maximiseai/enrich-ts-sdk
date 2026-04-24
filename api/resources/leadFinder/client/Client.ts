@@ -390,6 +390,9 @@ export class LeadFinderClient {
         if (request?.status != null) {
             _queryParams["status"] = request.status;
         }
+        if (request?.search != null) {
+            _queryParams["search"] = request.search;
+        }
         const _response = await core.fetcher({
             url: core.url.join(
                 (await core.Supplier.get(this._options.baseUrl)) ??
@@ -1435,6 +1438,193 @@ export class LeadFinderClient {
         }
 
         return handleNonStatusCodeError(_response.error, _response.rawResponse, "GET", "/lead-finder/suggest");
+    }
+
+    /**
+     * Prefix-based city name autocomplete. Use the optional `field` parameter to switch between person
+     * city (default) and company headquarters city. Free endpoint.
+     *
+     * **Requires approved Lead Finder access.** Returns 403 if your team has not been approved.
+     *
+     * @param {EnrichApi.SuggestCitiesRequest} request
+     * @param {LeadFinderClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link EnrichApi.BadRequestError}
+     * @throws {@link EnrichApi.UnauthorizedError}
+     * @throws {@link EnrichApi.ForbiddenError}
+     * @throws {@link EnrichApi.TooManyRequestsError}
+     * @throws {@link EnrichApi.InternalServerError}
+     *
+     * @example
+     *     await client.leadFinder.suggestCities({
+     *         q: "San",
+     *         field: "headquartersCity"
+     *     })
+     */
+    public suggestCities(
+        request: EnrichApi.SuggestCitiesRequest,
+        requestOptions?: LeadFinderClient.RequestOptions,
+    ): core.HttpResponsePromise<EnrichApi.LeadFinderSuggestResponse> {
+        return core.HttpResponsePromise.fromPromise(this.__suggestCities(request, requestOptions));
+    }
+
+    private async __suggestCities(
+        request: EnrichApi.SuggestCitiesRequest,
+        requestOptions?: LeadFinderClient.RequestOptions,
+    ): Promise<core.WithRawResponse<EnrichApi.LeadFinderSuggestResponse>> {
+        const { q, limit, field } = request;
+        const _queryParams: Record<string, unknown> = {
+            q,
+            limit,
+            field,
+        };
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await core.fetcher({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)),
+                "lead-finder/suggest-city",
+            ),
+            method: "GET",
+            headers: _headers,
+            queryParameters: { ..._queryParams, ...requestOptions?.queryParams },
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as EnrichApi.LeadFinderSuggestResponse, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 400:
+                    throw new EnrichApi.BadRequestError(
+                        _response.error.body as EnrichApi.ErrorEnvelope,
+                        _response.rawResponse,
+                    );
+                case 401:
+                    throw new EnrichApi.UnauthorizedError(
+                        _response.error.body as EnrichApi.ErrorEnvelope,
+                        _response.rawResponse,
+                    );
+                case 403:
+                    throw new EnrichApi.ForbiddenError(
+                        _response.error.body as EnrichApi.AccessDeniedResponse,
+                        _response.rawResponse,
+                    );
+                case 429:
+                    throw new EnrichApi.TooManyRequestsError(
+                        _response.error.body as EnrichApi.ErrorEnvelope,
+                        _response.rawResponse,
+                    );
+                case 500:
+                    throw new EnrichApi.InternalServerError(
+                        _response.error.body as EnrichApi.ErrorEnvelope,
+                        _response.rawResponse,
+                    );
+                default:
+                    throw new errors.EnrichApiError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(_response.error, _response.rawResponse, "GET", "/lead-finder/suggest-city");
+    }
+
+    /**
+     * Return org-specific credit costs for every lead finder action (export preview rows, export email,
+     * export phone, reveal email, reveal phone, unlock name). Falls back to global defaults when no
+     * per-org override is configured. Free endpoint.
+     *
+     * **Requires approved Lead Finder access.** Returns 403 if your team has not been approved.
+     *
+     * @param {LeadFinderClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link EnrichApi.UnauthorizedError}
+     * @throws {@link EnrichApi.ForbiddenError}
+     * @throws {@link EnrichApi.TooManyRequestsError}
+     * @throws {@link EnrichApi.InternalServerError}
+     *
+     * @example
+     *     await client.leadFinder.getPricing()
+     */
+    public getPricing(
+        requestOptions?: LeadFinderClient.RequestOptions,
+    ): core.HttpResponsePromise<EnrichApi.LeadFinderPricingResponse> {
+        return core.HttpResponsePromise.fromPromise(this.__getPricing(requestOptions));
+    }
+
+    private async __getPricing(
+        requestOptions?: LeadFinderClient.RequestOptions,
+    ): Promise<core.WithRawResponse<EnrichApi.LeadFinderPricingResponse>> {
+        const _authRequest: core.AuthRequest = await this._options.authProvider.getAuthRequest();
+        const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
+            _authRequest.headers,
+            this._options?.headers,
+            requestOptions?.headers,
+        );
+        const _response = await core.fetcher({
+            url: core.url.join(
+                (await core.Supplier.get(this._options.baseUrl)) ??
+                    (await core.Supplier.get(this._options.environment)),
+                "lead-finder/pricing",
+            ),
+            method: "GET",
+            headers: _headers,
+            queryParameters: requestOptions?.queryParams,
+            timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
+            maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
+            abortSignal: requestOptions?.abortSignal,
+            fetchFn: this._options?.fetch,
+            logging: this._options.logging,
+        });
+        if (_response.ok) {
+            return { data: _response.body as EnrichApi.LeadFinderPricingResponse, rawResponse: _response.rawResponse };
+        }
+
+        if (_response.error.reason === "status-code") {
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new EnrichApi.UnauthorizedError(
+                        _response.error.body as EnrichApi.ErrorEnvelope,
+                        _response.rawResponse,
+                    );
+                case 403:
+                    throw new EnrichApi.ForbiddenError(
+                        _response.error.body as EnrichApi.AccessDeniedResponse,
+                        _response.rawResponse,
+                    );
+                case 429:
+                    throw new EnrichApi.TooManyRequestsError(
+                        _response.error.body as EnrichApi.ErrorEnvelope,
+                        _response.rawResponse,
+                    );
+                case 500:
+                    throw new EnrichApi.InternalServerError(
+                        _response.error.body as EnrichApi.ErrorEnvelope,
+                        _response.rawResponse,
+                    );
+                default:
+                    throw new errors.EnrichApiError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
+        }
+
+        return handleNonStatusCodeError(_response.error, _response.rawResponse, "GET", "/lead-finder/pricing");
     }
 
     /**

@@ -10,6 +10,10 @@ import type * as EnrichApi from "../../../../index.js";
  */
 export interface LeadExportRequest {
     filters: EnrichApi.LeadFinderSearchFilters;
+    /** Exclusion filters — drop matching results from the export. Only personHeadline, companyHeadline, aboutUs, domain, and jobTitle are supported. */
+    excludeFilters?: EnrichApi.LeadFinderExcludeFilters;
+    /** Display name for the export (shown in export history, max 200 chars) */
+    name?: string;
     /** Maximum rows to export */
     maxResults?: number;
     /** Shorthand: include both email and phone (costs credits per lead) */
